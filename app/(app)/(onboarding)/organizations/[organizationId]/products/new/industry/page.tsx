@@ -7,9 +7,9 @@ import { OnboardingOptionsContainer } from "../../../../components/OnboardingOpt
 import { Button } from "@/packages/ui/Button";
 
 interface IndustryPageProps {
-  params: {
+  params: Promise<{
     organizationId: string;
-  };
+  }>;
   searchParams: {
     channel?: TProductConfigChannel;
   };
@@ -21,7 +21,8 @@ const Page = async ({ params, searchParams }: IndustryPageProps) => {
         return notFound();
     }
 
-    const products = await getProducts(params.organizationId);
+    const { organizationId } = await params;
+    const products = await getProducts(organizationId);
 
     const industryOptions = [
         {
@@ -29,21 +30,21 @@ const Page = async ({ params, searchParams }: IndustryPageProps) => {
             description: "Implement proven best practices to understand why people buy.",
             icon: ShoppingCart,
             iconText: "B2B and B2C",
-            href: `/organizations/${params.organizationId}/products/new/settings?channel=${channel}&industry=eCommerce`,
+            href: `/organizations/${organizationId}/products/new/settings?channel=${channel}&industry=eCommerce`,
         },
         {
             title: "SaaS",
             description: "Gather contextualized feedback to improve product-market fit.",
             icon: MonitorIcon,
             iconText: "Proven methods",
-            href: `/organizations/${params.organizationId}/products/new/settings?channel=${channel}&industry=saas`,
+            href: `/organizations/${organizationId}/products/new/settings?channel=${channel}&industry=saas`,
         },
         {
             title: "Other",
             description: "Universal Formricks experience with features for every industry.",
             icon: HeartIcon,
             iconText: "Customer insights",
-            href: `/organizations/${params.organizationId}/products/new/settings?channel=${channel}&industry=other`,
+            href: `/organizations/${organizationId}/products/new/settings?channel=${channel}&industry=other`,
         },
     ];
 

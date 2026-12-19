@@ -4,13 +4,24 @@ import { notFound } from "next/navigation";
 import { ProductSettings } from "./components/ProductSettings";
 import { DEFAULT_BRAND_COLOR } from "@/packages/lib/constants";
 
-const Page = async ({ params, searchParams }) => {
+interface SettingsPageProps {
+  params: Promise<{
+    organizationId: string;
+  }>;
+  searchParams: {
+    channel?: string;
+    industry?: string;
+  };
+}
+
+const Page = async ({ params, searchParams }: SettingsPageProps) => {
+    const { organizationId } = await params;
     // const channel = searchParams.channel;
     // const industry = searchParams.industry;
     // if (!channel || !industry) {
     //     return notFound();
     // }
-    // const products = await getProducts(params.organizationId);
+    // const products = await getProducts(organizationId);
 
     return(
         <div className="flex min-h-full min-w-full flex-coll items-center justify-center space-y-12">
@@ -19,7 +30,7 @@ const Page = async ({ params, searchParams }) => {
                 subtitle="When people recognize your brand, they are much more likely to start and complete responses."
             />
             <ProductSettings 
-                organizationId={params.organizationId}
+                organizationId={organizationId}
                 defaultBrandColor={DEFAULT_BRAND_COLOR}
             />
         </div>

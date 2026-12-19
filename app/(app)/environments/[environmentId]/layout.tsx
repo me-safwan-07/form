@@ -5,21 +5,28 @@ import { ToasterClient } from "@/packages/ui/ToasterClient";
 import { redirect } from "next/navigation";
 import { EnvironmentLayout } from "../[environmentId]/components/EnvironmentLayout";
 
-const EnvLayout = async ({ children, params }) => {
+type EnvLayoutProps = {
+    children: React.ReactNode;
+    params: Promise<{
+        environmentId: string;
+    }>;
+};
+
+const EnvLayout = async ({ children, params }: EnvLayoutProps) => {
     const session = await getServerSession(authOptions);
     if (!session) {
         return redirect("/auth/login");
     }
-    
 
+    const { environmentId } = await params;
     return (
         <>
             <PosthogIdentify 
                 session={session}
-                environmentId={params.environmentId}
+                environmentId={environmentId}
             />
             <ToasterClient />
-            <EnvironmentLayout environmentId={params.environmentId}>
+            <EnvironmentLayout environmentId={environmentId}>
                 {children}
             </EnvironmentLayout>
         </>

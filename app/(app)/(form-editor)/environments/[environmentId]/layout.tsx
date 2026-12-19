@@ -5,13 +5,22 @@ import { ToasterClient } from "@/packages/ui/ToasterClient";
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation";
 
-const EnvLayout = async ({ children, params }) => {
+type EnvironmentProps = {
+    children: React.ReactNode;
+    params: Promise<{
+        environmentId: string;
+    }>;
+}
+
+const EnvLayout = async ({ children, params }: EnvironmentProps) => {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
         return redirect(`/auth/login`);
     }
+
+    const { environmentId } = await params;
     
-    const environment = await getEnvironment(params.environmentId);
+    const environment = await getEnvironment(environmentId);
 
     if (!environment) {
         throw new Error("Environment not found");
@@ -21,7 +30,7 @@ const EnvLayout = async ({ children, params }) => {
         <>
             <PosthogIdentify 
                 session={session}
-                environmentId={params.environmentId}
+                environmentId={environmentId}
             />
             <ToasterClient />
             <div className="flex h-screen flex-col">

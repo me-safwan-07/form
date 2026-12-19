@@ -1,17 +1,34 @@
 import { PosthogIdentify } from "@/app/(app)/environments/[environmentId]/components/PosthogIdentify";
 import { authOptions } from "@/packages/lib/authOptions"
+import { getMembershipByUserIdOrganizationId } from "@/packages/lib/membership/service";
+import { canuserAccessOrganization } from "@/packages/lib/organization/auth";
 import { getOrganization } from "@/packages/lib/organization/service";
+import { AuthorizationError } from "@/packages/types/errors";
 import { ToasterClient } from "@/packages/ui/ToasterClient";
 import { getServerSession } from "next-auth"
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-const ProductOnboardingLayout = async ({ children, params }) => {
+type Props = {
+    children: React.ReactNode;
+    params: Promise<{ organizationId: string }>;
+};
+
+const ProductOnboardingLayout = async ({ children, params }: Props ) => {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
         return redirect(`/auth/login`);
     }
 
-    const organization = await getOrganization(params.organizationId);
+    const { organizationId } = await params;
+    const isAuthorized = await canuserAccessOrganization(session.user.id, organizationId);
+    if (!isAuthorized) {
+        throw AuthorizationError;
+    }
+
+    const membership = await getMembershipByUserIdOrganizationId(session.user.id, organizationId);
+    if (!membership || membership.role === 'viewer') return notFound();
+
+    const organization = await getOrganization(organizationId);
     if (!organization) {
         throw new Error("Organization not found");
     };

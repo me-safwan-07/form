@@ -8,15 +8,16 @@ import { productCache } from "./cache";
 import { TProduct, TProductUpdateInput, ZProduct, ZProductUpdateInput } from "@/packages/types/product";
 import { createEnvironment } from "../environment/service";
 import { z } from "zod";
-import { ZOptionalNumber } from "@/packages/types/common";
+import { ZOptionalNumber, ZString } from "@/packages/types/common";
+import { ITEMS_PER_PAGE } from "../constants";
 
 
 const selectProduct = {
   id: true,
   createdAt: true,
   updatedAt: true,
-  // name: true,
-  // organizationId: true,
+  name: true,
+  organizationId: true,
   darkOverlay: true,
   environments: true,
   styling: true,
@@ -34,9 +35,9 @@ export const getProducts = (organizationId: string, page?:number): Promise<TProd
             organizationId,
           },
           select: selectProduct,
+          take: page ? ITEMS_PER_PAGE : undefined,
+          skip: page ? ITEMS_PER_PAGE * (page - 1) : undefined,
         });
-        console.log("Prisma product", products)
-
         return products;
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -163,9 +164,14 @@ export const getProduct = async (productId: string): Promise<TProduct | null> =>
   )();;
 
 export const createProduct = async (
+  organizationId: string,
   productInput: Partial<TProductUpdateInput>
 ): Promise<TProduct> => {
-  validateInputs([productInput, ZProductUpdateInput.partial()]);
+  validateInputs([organizationId, ZString], [productInput, ZProductUpdateInput.partial()]);
+
+  if (!productInput.name) {
+    throw new ValidationError("Product name is required");
+  }
 
   const { environments, ...data } = productInput;
 
@@ -173,19 +179,21 @@ export const createProduct = async (
     const product = await prisma.product.create({
       data: {
         ...data,
+        name: productInput.name,
+        organizationId,
       },
       select: selectProduct,
     });
 
     productCache.revalidate({
       id: product.id,
-      // organizationId: product.organizationId,
+      organizationId: product.organizationId,
     });
 
-
     const environment = await createEnvironment(product.id);
+
     const updatedProduct = await updateProduct(product.id, {
-      environments: [environment],
+      environments: [...(environments ?? []), environment],
     });
 
     return updatedProduct;

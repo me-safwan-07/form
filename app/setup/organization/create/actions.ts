@@ -1,48 +1,50 @@
 'use server';
 
+import { Organization } from "@prisma/client";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/packages/lib/authOptions";
-import { DEFAULT_BRAND_COLOR } from "@/packages/lib/constants";
+import { AuthorizationError, OperationNotAllowedError } from "@/packages/types/errors";
+import { gethasNoOrganizations } from "@/packages/lib/instance/service";
 import { createMembership } from "@/packages/lib/membership/service";
 import { createOrganization } from "@/packages/lib/organization/service";
 import { createProduct } from "@/packages/lib/product/service";
+import { TUserNotificationSettings } from "@/packages/types/user";
 import { updateUser } from "@/packages/lib/user/service";
-import { AuthorizationError } from "@/packages/types/errors";
-import { TProduct } from "@/packages/types/product";
-import { getServerSession } from "next-auth";
 
-export const createOrganizationAction = async ():Promise<TProduct> => {
+export const createOrganizationAction = async (organizationName: string):Promise<Organization> => {
     const session = await getServerSession(authOptions);
     if (!session) throw new AuthorizationError("Not authenticated");
-
-    const newOrganization = await createOrganization();
+    
+    const newOrganization = await createOrganization({
+        name: organizationName,
+    });
 
     await createMembership(newOrganization.id, session.user.id, {
         role: "owner",
         accepted: true,
     });
 
-    const newProduct = await createProduct(newOrganization.id, {
-        // name: "Form Name",
-        styling: {
-            allowStyleOverwrite: true,
-            brandColor: { light: DEFAULT_BRAND_COLOR }
-        }
+    const product = await createProduct(newOrganization.id, {
+        name: "My Product",
     });
 
-    const updatedNotificationSettings = {
+    const updatedNotifcationSettings: TUserNotificationSettings = {
         ...session.user.notificationSettings,
         alert: {
             ...session.user.notificationSettings?.alert,
         },
         weeklySummary: {
             ...session.user.notificationSettings?.weeklySummary,
-            [newProduct.id]: true,
+            [product.id]: true,
         },
+        // unsubscribedOrganizationIds: Array.from(
+        //     new Set([...(session.user.notificationSettings?.unsubscribedOrganizationIds || []), newOrganization.id])
+        // )
     };
-    
+
     await updateUser(session.user.id, {
-        notificationSettings: updatedNotificationSettings,
+        notificationSettings: updatedNotifcationSettings,
     });
 
-    return newProduct;
+    return newOrganization;
 };

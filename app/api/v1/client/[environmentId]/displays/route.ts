@@ -7,9 +7,9 @@ import { InvalidInputError } from "@/packages/types/errors";
 
 
 interface Context {
-    params: {
+    params: Promise<{
         environmentId: string;
-    };
+    }>;
 }
 
 export const OPTIONS = async (): Promise<Response> => {
@@ -18,9 +18,10 @@ export const OPTIONS = async (): Promise<Response> => {
 
 export const POST = async (request: Request, contenxt: Context): Promise<Response> => {
     const jsonInput = await request.json();
+    const params = await contenxt.params;
     const inputValidation = ZDisplayCreateInput.safeParse({
         ...jsonInput,
-        environmentId: contenxt.params.environmentId,
+        environmentId: params.environmentId,
     });
 
     if (!inputValidation.success) {
@@ -45,7 +46,7 @@ export const POST = async (request: Request, contenxt: Context): Promise<Respons
         }
     }
 
-    await capturePosthogEnvironment(inputValidation.data.environmentId, "display created");
+    await capturePosthogEnvironment(params.environmentId, "display created");
 
     return responses.successResponse(response, true);
 }

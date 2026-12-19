@@ -5,7 +5,48 @@ import { prisma } from "@/packages/database/client";
 import { organizationCache } from "../organization/cache";
 import { membershipCache } from "./cache";
 import { Prisma } from "@prisma/client";
-import { DatabaseError, ResourceNotFoundError } from "@/packages/types/errors";
+import { DatabaseError, ResourceNotFoundError, UnknownError } from "@/packages/types/errors";
+import { cache } from "../cache";
+
+export const getMembershipByUserIdOrganizationId = async (
+  userId: string,
+  organizationId: string
+): Promise<TMembership | null> =>
+  cache(
+    async () => {
+      validateInputs([userId, ZString], [organizationId, ZString]);
+
+      try {
+        const membership = await prisma.membership.findUnique({
+          where: {
+            organizationId_userId: {
+              userId,
+              organizationId,
+            },
+          },
+        });
+
+        if (!membership) return null;
+
+        return membership;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError) {
+          console.error(error);
+          throw new DatabaseError(error.message);
+        }
+
+        throw new UnknownError("Error while fetching membership");
+      }
+    },
+    [`getMembershipByUserIdOrganizationId-${userId}-${organizationId}`],
+    {
+      tags: [
+        membershipCache.tag.byUserId(userId),
+        membershipCache.tag.byOrganizationId(organizationId),
+      ],
+    }
+  )();
+
 
 export const createMembership = async (
     organizationId: string,
@@ -51,10 +92,8 @@ export const updateMembership = async (
   try {
     const membership = await prisma.membership.update({
       where: {
-        userId_organizationId: {
-          userId,
-          organizationId,
-        },
+        userId,
+        organizationId,
       },
       data,
     });
@@ -84,10 +123,8 @@ export const deleteMembership = async (userId: string, organizationId: string): 
   try {
     const deletedMembership = await prisma.membership.delete({
       where: {
-        userId_organizationId: {
-          organizationId,
-          userId,
-        },
+        organizationId,
+        userId,
       },
     });
 

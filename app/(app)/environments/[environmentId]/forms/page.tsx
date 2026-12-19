@@ -1,11 +1,10 @@
 import { authOptions } from "@/packages/lib/authOptions";
-import { FORMS_PER_PAGE, SURVEYS_PER_PAGE, WEBAPP_URL } from "@/packages/lib/constants";
+import { FORMS_PER_PAGE, WEBAPP_URL } from "@/packages/lib/constants";
 import { getEnvironment } from "@/packages/lib/environment/service";
 import { getFormCount } from "@/packages/lib/form/service";
 import { getProductByEnvironmentId } from "@/packages/lib/product/service";
 import { Button } from "@/packages/ui/Button";
 import { FormsList } from "@/packages/ui/FormsList";
-// import { Button } from "@/packages/ui/Button"
 import { PageContentWrapper } from "@/packages/ui/PageContentWrapper";
 import { PageHeader } from "@/packages/ui/PageHeader";
 import { TemplateList } from "@/packages/ui/TemplateList";
@@ -13,20 +12,22 @@ import { PlusIcon } from "lucide-react";
 import { Metadata } from "next";
 import { getServerSession } from "next-auth";
 
-
 export const metadata: Metadata = {
   title: "Your Forms",
 };
 
+type Params = Promise<{
+    environmentId: string;
+}>
+
 interface FormTemplateProps {
-    params: {
-        environmentId: string;
-    }
+    params: Params;
 };
 
 const Page = async ({ params }: FormTemplateProps) => {
     const session = await getServerSession(authOptions);
-    const product = await getProductByEnvironmentId(params.environmentId)
+    const { environmentId } = await params;
+    const product = await getProductByEnvironmentId(environmentId)
      
     if  (!session) {
         throw new Error("Session not found");
@@ -36,12 +37,14 @@ const Page = async ({ params }: FormTemplateProps) => {
         throw new Error("Organization not found");
     }
 
-    const environment = await getEnvironment(params.environmentId);
+    const environment = await getEnvironment(environmentId);
     if (!environment) {
         throw new Error("Environment not found");
     }
 
-    const formCount = await getFormCount(params.environmentId);
+    const formCount = await getFormCount(environmentId);
+
+    console.log("formCount", formCount);
 
     const CreateSurveyButton = (
         <Button
@@ -62,7 +65,7 @@ const Page = async ({ params }: FormTemplateProps) => {
                     <FormsList
                         environment={environment}
                         WEBAPP_URL={WEBAPP_URL}
-                        userId={session.user?.id as string}
+                        // userId={session.user?.id as string}
                         formsPerPage={FORMS_PER_PAGE}
                     />
                 </>

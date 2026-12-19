@@ -20,13 +20,13 @@ const Page = async () => {
 
   const hasNoOrganizations = await gethasNoOrganizations();
   const userOrganizations = await getOrganizationsByUserId(session.user.id);
-  if (!hasNoOrganizations) {
+  if (hasNoOrganizations) {
      return <CreateOrganization />
   }
 
-  if (hasNoOrganizations ) {
-    return <RemovedFromOrganization session={session} />
-  }
+  // if (hasNoOrganizations ) {
+  //   return <RemovedFromOrganization session={session} />
+  // }
 
   return notFound();
 }

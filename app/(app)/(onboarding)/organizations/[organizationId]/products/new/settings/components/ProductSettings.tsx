@@ -23,15 +23,21 @@ export const ProductSettings = ({
     defaultBrandColor,
 }: ProductSettingsProps) => {
     const router = useRouter();
+
     const addProduct = async (data: TProductUpdateInput) => {
         try {
             const product = await createProductAction(organizationId, {
                 ...data
             });
 
-            const productionEnvironment = product.environments[0];
-            console.log("Created product:", productionEnvironment);
-            router.push(`/environments/${productionEnvironment.id}/forms`);
+            console.log("Product created:", product);
+
+            if (!product.environments) {
+                toast.error("No environment created for the product");
+                return;
+            }
+
+            router.push(`/environments/${product.environments[0].id}/forms`);
         } catch (error) {
             toast.error("Product creation failed");
             console.error("Error creating product:", error);
@@ -40,6 +46,7 @@ export const ProductSettings = ({
 
     const form = useForm<TProductUpdateInput>({
         defaultValues: {
+            name: "",
             styling: { allowStyleOverwrite: true, brandColor: { light: defaultBrandColor } },
         },
         resolver: zodResolver(ZProductUpdateInput),

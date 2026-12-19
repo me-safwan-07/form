@@ -2,6 +2,7 @@
 
 
 import { authOptions } from "@/packages/lib/authOptions";
+import { getMembershipByUserIdOrganizationId } from "@/packages/lib/membership/service";
 import { createProduct } from "@/packages/lib/product/service";
 import { updateUser } from "@/packages/lib/user/service";
 import { AuthorizationError } from "@/packages/types/errors";
@@ -14,6 +15,11 @@ export const createProductAction = async (
 ): Promise<TProduct> => {
     const session  = await getServerSession(authOptions);
     if (!session) throw new AuthorizationError("Not authenticated");
+
+    const membership = await getMembershipByUserIdOrganizationId(session.user.id, organizationId);
+    if (!membership || membership.role === "viewer") {
+        throw new AuthorizationError("Product creation not allowed");
+    }
 
     const product = await createProduct(organizationId, productInput);
     const updatedNotificationSettings = {

@@ -116,9 +116,6 @@ export const authOptions: NextAuthOptions = {
             allowDangerousEmailAccountLinking: true,
         }),
     ],
-    session: {
-        maxAge: 3600,
-    },
     callbacks: {
         async jwt({ token }) {
             const existingUser = await getUserByEmail(token?.email!);

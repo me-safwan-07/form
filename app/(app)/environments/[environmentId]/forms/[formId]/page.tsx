@@ -1,7 +1,15 @@
 import { redirect } from "next/navigation"
 
-const Page = ({ params }) => {
-    return redirect(`/environments/${params.environmentId}/forms/${params.formId}/summary`);
+type PageProps = {
+    params: Promise<{
+        environmentId: string;
+        formId: string;
+    }>;
+};
+
+const Page = async ({ params }: PageProps) => {
+    const { environmentId, formId } = await params;
+    return redirect(`/environments/${environmentId}/forms/${formId}/summary`);
 };
 
 export default Page;

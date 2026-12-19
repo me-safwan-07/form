@@ -4,10 +4,10 @@ import { updateDisplay } from "@/packages/lib/display/service";
 import { ZDisplayUpdateInput } from "@/packages/types/displays";
 
 interface Context {
-    params: {
+    params: Promise<{
         displayId: string;
         environmentId: string;
-    };
+    }>;
 }
 
 export const OPTIONS = async (): Promise<Response> => {
@@ -15,7 +15,7 @@ export const OPTIONS = async (): Promise<Response> => {
 };
 
 export const PUT = async (request: Request, context: Context): Promise<Response> => {
-    const { displayId, environmentId } = context.params;
+    const { displayId, environmentId } = await context.params;
     const jsonInput = await request.json();
     const inputValidation = ZDisplayUpdateInput.safeParse({
         ...jsonInput,

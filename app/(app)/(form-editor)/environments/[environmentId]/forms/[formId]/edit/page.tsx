@@ -6,23 +6,30 @@ import { ErrorComponent } from "@/packages/ui/ErrorComponent";
 import { getServerSession } from "next-auth";
 import { FormEditor } from "./components/FormEditor";
 
-export const generateMetadata = async ({ params }) => {
-    const form = await getForm(params.formId);
+type Params = Promise<{
+    formId: string;
+    environmentId: string;
+}>
+
+export const generateMetadata = async ({ params }: { params: Params }) => {
+    const { formId } = await params;
+    const form = await getForm(formId);
     return {
         title: form?.name ? `${form?.name} | Editor` : "Editor",
     };
 };
 
-const Page = async ({ params }) => {
+const Page = async (params: Params) => {
+    const { formId, environmentId } = await params;
     const [
         form,
         product,
         environment,
         session,
     ] =  await Promise.all([
-        getForm(params.formId),
-        getProductByEnvironmentId(params.environmentId),
-        getEnvironment(params.environmentId),
+        getForm(formId),
+        getProductByEnvironmentId(environmentId),
+        getEnvironment(environmentId),
         getServerSession(authOptions),
     ]);
 

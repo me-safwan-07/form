@@ -1,11 +1,12 @@
+'use client';
+
 import { PlayerFormAPI } from "@/packages/api";
 import { FormInline } from "@/packages/FormInline";
 import { FormState } from "@/packages/lib/formState";
 import { ResponseQueue } from "@/packages/lib/responseQueue";
 import { TForm } from "@/packages/types/forms"
 import { TProduct } from "@/packages/types/product";
-import { TResponse, TResponseData, TResponseUpdate } from "@/packages/types/responses";
-import { set } from "lodash";
+import { TResponse, TResponseUpdate } from "@/packages/types/responses";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -73,7 +74,7 @@ export const LinkForm = ({
     const [autoFocus, setAutofocus] = useState(false);
 
     // pass in the responseId if the form is a single  use form, ensures form state is updated with the responseId
-    let formState = useMemo(() => {
+    const formState = useMemo(() => {
         return new FormState(form.id, responseId, userId);
     }, [form.id, responseId, userId]);
     

@@ -1,14 +1,15 @@
 import { responses } from "@/app/lib/api/response";
 import { transformErrorToDetails } from "@/app/lib/api/validator";
 import { getForm } from "@/packages/lib/form/service";
+import { createResponse } from "@/packages/lib/response/service";
 import { ZId } from "@/packages/types/environment";
 import { TResponse, ZResponseInput } from "@/packages/types/responses";
 import { headers } from "next/headers";
 
 interface Context {
-    params: {
+    params: Promise<{
         environmentId: string;
-    };
+    }>;
 }
 
 export const OPTIONS = async (): Promise<Response> => {
@@ -16,7 +17,7 @@ export const OPTIONS = async (): Promise<Response> => {
 }
 
 export const POST = async (request: Request, context: Context): Promise<Response> => {
-    const { environmentId } = context.params;
+    const { environmentId } = await context.params;
     const environmentIdValidation = ZId.safeParse(environmentId);
 
     if (!environmentIdValidation.success) {
@@ -65,6 +66,13 @@ export const POST = async (request: Request, context: Context): Promise<Response
 
     let response: TResponse;
     try {
-        response = await createRe
+        response = await createResponse(inputValidation.data);
+    } catch (error: unknown) {
+        console.error(error);
+        return responses.internalServerErrorResponse((error as Error).message, true);
     }
-}
+    
+    return responses.successResponse(response, true);
+} 
+
+// TODO: check the post code once when buildin in the production

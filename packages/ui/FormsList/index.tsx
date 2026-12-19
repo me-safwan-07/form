@@ -47,6 +47,8 @@ export const FormsList = ({
         }
     }, []);
 
+    console.log("Forms", forms);
+
     useEffect(() => {
         const fetchInitialForms = async () => {
             setIsFetching(true);
